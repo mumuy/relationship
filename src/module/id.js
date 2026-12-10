@@ -8,26 +8,27 @@ import { number2zh } from './utils.js';
 import { selector2id } from './selector.js';
 import { $mode } from './mode.js';
 
+// 关系符逆转映射
+const reverseHash = {
+    f: ['d', 's'],
+    m: ['d', 's'],
+    h: ['w', ''],
+    w: ['', 'h'],
+    s: ['m', 'f'],
+    d: ['m', 'f'],
+    lb: ['os', 'ob'],
+    ob: ['ls', 'lb'],
+    xb: ['xs', 'xb'],
+    ls: ['os', 'ob'],
+    os: ['ls', 'lb'],
+    xs: ['xs', 'xb']
+};
+
 // 逆转ID
 export function reverseId(id, sex) {
     if (!id) {
         return [''];
     }
-    // 映射关系
-    let hash = {
-        f: ['d', 's'],
-        m: ['d', 's'],
-        h: ['w', ''],
-        w: ['', 'h'],
-        s: ['m', 'f'],
-        d: ['m', 'f'],
-        lb: ['os', 'ob'],
-        ob: ['ls', 'lb'],
-        xb: ['xs', 'xb'],
-        ls: ['os', 'ob'],
-        os: ['ls', 'lb'],
-        xs: ['xs', 'xb']
-    };
     // 年纪判断
     let age = '';
     if (id.match(/&o$/)) {
@@ -35,7 +36,7 @@ export function reverseId(id, sex) {
     } else if (id.match(/&l$/)) {
         age = '&o';
     }
-    id = id.replace(/&[ol\d+]/g, '');
+    id = id.replace(/&[ol\d]+/g, '');
     // 性别判断
     if (sex < 0) {
         if (id.match(/^w/)) {
@@ -47,7 +48,7 @@ export function reverseId(id, sex) {
     const doing = function (sex) {
         const sid = (',' + sex + ',' + id).replace(/,[fhs]|,[olx]b/g, ',1').replace(/,[mwd]|,[olx]s/g, ',0');
         const sid_arr = sid.slice(0, sid.length - 2).split(',').reverse();
-        const r_id = id.split(',').reverse().map((id, i) => hash[id][sid_arr[i]]).join(',');
+        const r_id = id.split(',').reverse().map((id, i) => reverseHash[id][sid_arr[i]]).join(',');
         const gen = getGenById(r_id);
         return r_id + (gen ? '' : age);
     };
@@ -60,7 +61,7 @@ export function reverseId(id, sex) {
 
 // ID列表去重
 export function filterId(arr) {
-    const normalize = item => item.replace(/[ol](?=[s|b])/g, 'x').replace(/&[ol]/, '');
+    const normalize = item => item.replace(/[ol](?=[sb])/g, 'x').replace(/&[ol]/g, '');
     const sameList = new Set(arr.filter(item => item === normalize(item)));
     const seen = new Set();
     return arr.filter(item => {
@@ -109,7 +110,7 @@ export function getItemsById(id) {
         } else{
             let list = $mode.get(id) || [];
             if(!list.length) {
-                id = id.replace(/[ol](?=[s|b])/g, 'x');
+                id = id.replace(/[ol](?=[sb])/g, 'x');
                 list = $mode.get(id) || [];
             }
             if (list.length) {

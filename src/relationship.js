@@ -4,7 +4,7 @@ import {reverseId,getItemsById,getChainById,getPairsById} from './module/id.js';
 import {setModeData,switchMode,$mode} from './module/mode.js';
 
 // 对外方法
-let relationship = function (parameter) {
+const relationship = function (parameter) {
     if(typeof parameter =='string'){
         parameter = getOptions(parameter);
     }
@@ -52,7 +52,7 @@ let relationship = function (parameter) {
                     } else {
                         return temps.flatMap(id => {
                             let items = getItemsById(id);
-                            if (!items.length) {
+                            if (!items.length && sex > -1) {
                                 items = getItemsById(sex + ',' + id);
                             }
                             return items;
@@ -66,10 +66,14 @@ let relationship = function (parameter) {
     return [...new Set(result)];
 };
 
-// 获取数据表
-relationship.data = $mode;
+// 获取数据表（引用当前模式数据，切换模式后实时更新）
+Object.defineProperty(relationship, 'data', {
+    get: () => $mode
+});
 // 获取数据量
-relationship.dataCount = $mode.size;
+Object.defineProperty(relationship, 'dataCount', {
+    get: () => $mode.size
+});
 // 设置语言模式
 relationship.setMode = setModeData;
 
