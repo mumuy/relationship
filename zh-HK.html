@@ -105,18 +105,15 @@
                                         <div class="row">
                                             <div class="field">
                                                 區域模式：
-                                                <label for="field-0-1">
-                                                    <input id="field-0-1" type="radio" name="mode" value="default" checked>
-                                                    <span>默認</span>
-                                                </label>
-                                                <label for="field-0-2">
-                                                    <input id="field-0-2" type="radio" name="mode" value="north">
-                                                    <span>北方地區</span>
-                                                </label>
-                                                <label for="field-0-3">
-                                                    <input id="field-0-3" type="radio" name="mode" value="guangdong">
-                                                    <span>粵語慣用</span>
-                                                </label>
+                                                <select id="field-0" name="mode">
+                                                    <option value="default" selected>默認</option>
+                                                    <option value="north">北方地區</option>
+                                                    <option value="guangdong">粵語慣用</option>
+                                                    <option value="dongbei">東北地區</option>
+                                                    <option value="wu">吳語地區</option>
+                                                    <option value="minnan">閩南話</option>
+                                                    <option value="hakka">客家話</option>
+                                                </select>
                                             </div>
                                             <div class="field">
                                                 我的性別：
@@ -611,7 +608,7 @@
                 var $module = document.querySelector('.mod-panel');
                 var $panel = $module.querySelector('.c-panel:nth-child(1)');
                 var $radio = $panel.querySelectorAll('input[type="radio"]');
-                var $mode = $panel.querySelectorAll('input[name="mode"]');
+                var $mode = $panel.querySelector('select[name="mode"]');
                 var $sex = $panel.querySelectorAll('input[name="sex"]');
                 var $reverse = $panel.querySelectorAll('input[name="reverse"]');
                 var $small_btns = $panel.querySelectorAll('.btn-small');
@@ -630,12 +627,7 @@
                     var value = $input.value.trim();
                     if(value){
                         var sex = $sex[0].checked?1:0;
-                        var mode = 'default';
-                        if($mode[1].checked){
-                            mode = $mode[1].value;
-                        }else if($mode[2].checked){
-                            mode = $mode[2].value;
-                        }
+                        var mode = $mode.value;
                         var reverse = !$reverse[0].checked;
                         var result = relationship({text:value,sex:sex,reverse:reverse,mode:mode});
                         $result.value = '';
@@ -699,6 +691,11 @@
                         }
                     }
                 }
+                $mode.onchange=function(){
+                    if($result.value){
+                        count();
+                    }
+                };
                 var hander = null;
                 $input.addEventListener('paste',function(){
                     hander&&clearTimeout(bindChange,250);

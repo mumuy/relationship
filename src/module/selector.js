@@ -73,10 +73,7 @@ const getOptimal = function (options) {
 export function getSelectors(str) {
     str = str.replace(/之/g, '的').replace(/吾之?(.+)/, '$1').replace(/我的?(.+)/, '$1');
     // 惯用口语标准化
-    // str = str.replace(/(?<![娘婆岳亲])家的?(?=(孩子|儿子|女儿))/,'的');
-    if (str.match(/[^娘婆岳亲]家的?(孩子|儿子|女儿)/)) {
-        str = str.replace(/家的?/, '的');
-    }
+    str = str.replace(/([^娘婆岳亲])家的?(?=(孩子|儿子|女儿))/g, '$1的');
     str = str.replace(/(舅|姑)+(爸|父|丈|妈|母)?家的?(哥|姐|弟|妹)+/, '$1表$3').replace(/(舅|姑)+(爸|父|丈|妈|母)?家的?/, '$1表');
     str = str.replace(/(伯|叔)+(父|母)?家的?(哥|姐|弟|妹)+/, '堂$3').replace(/(伯|叔)+(父|母)?家的?/, '堂');
     str = str.replace(/姨+(爸|父|丈|妈|母)?家的?(哥|姐|弟|妹)+/, '姨$2').replace(/姨+(爸|父|丈|妈|母)?家的?/, '姨');
@@ -88,12 +85,14 @@ export function getSelectors(str) {
         const name = lists.shift();           //当前匹配词
         let items = [];                     //当前匹配词可能性
         const keywords = [name];
+        const visited = new Set([name]);
         let getList = function (name) {
             // 词义扩展
             _replace.forEach(item => {
                 item['arr'].forEach(word => {
                     const name1 = name.replace(item['exp'], word);
-                    if (name1 != name) {
+                    if (name1 != name && !visited.has(name1)) {
+                        visited.add(name1);
                         keywords.push(name1);
                         getList(name1);
                     }
@@ -103,10 +102,12 @@ export function getSelectors(str) {
             for (const word in _similar) {
                 const name1 = name.replace(word, _similar[word]);
                 const name2 = name.replace(_similar[word], word);
-                if (name1 != name) {
+                if (name1 != name && !visited.has(name1)) {
+                    visited.add(name1);
                     keywords.push(name1);
                 }
-                if (name2 != name) {
+                if (name2 != name && !visited.has(name2)) {
+                    visited.add(name2);
                     keywords.push(name2);
                 }
             }
@@ -114,26 +115,33 @@ export function getSelectors(str) {
         getList(name);
         // 通过关键词找关系
         const items_map = [[], [], []];
-        keywords.forEach(function (name) {
-            name = name.replace(/^[尕幺细满碎晚末尾幼]/, '小');
-            const match = name.match(/^[大|小]|^[一|二|三|四|五|六|七|八|九|十]+/);
+        const lookup = function (name) {
+            const match = name.match(/^[大小]|^[一二三四五六七八九十]+/);
             if (match) {  // 匹配排序
                 const x_name = name.replace(match[0], '几');
                 const r_name = name.replace(match[0], '');
                 const num = zh2number(match[0]);
-                [x_name, r_name, name].forEach((name, index) => {
-                    const ids = $reverse.get(name);
+                [x_name, r_name, name].forEach((n, index) => {
+                    const ids = $reverse.get(n);
                     if (ids && ids.length) {
                         ids.forEach(i => {
                             const id = i.replace(/(,[hw])$/, '&' + num + '$1').replace(/([^hw]+)$/, '$1&' + num);
-                            if (!i.match(/^[mf,]+$/) && !name.match(/^[从世]/)) {  // 直系祖辈不参与排序
+                            if (!i.match(/^[mf,]+$/) && !n.match(/^[从世]/)) {  // 直系祖辈不参与排序
                                 items_map[index].push(id);
                             }
                         });
                     }
                 });
             }
-            items = items.concat($reverse.get(name) || []);
+            return $reverse.get(name) || [];
+        };
+        keywords.forEach(function (name) {
+            const std = name.replace(/^[尕幺细满碎晚末尾幼]/, '小');
+            if (std !== name) {
+                items = items.concat($reverse.get(name) || [], lookup(std));
+            } else {
+                items = items.concat(lookup(name));
+            }
         });
         // console.log('[keywords]',keywords);
         // 如找不到结果，再是否存在称呼的排行问题(不直接判断，因存在"大舅""三从父兄""三世祖"这样特俗含义的情况)
@@ -180,8 +188,8 @@ export function mergeSelector(param) {
             return [];
         }
     }
-    let from_ids = selector2id(param['from'], my_sex);
-    let to_ids = selector2id(param['to'], my_sex);
+    let from_ids = selector2id(from_selector, my_sex);
+    let to_ids = selector2id(to_selector, my_sex);
     if (!from_ids.length || !to_ids.length) {
         return [];
     }
@@ -249,7 +257,7 @@ export function expandSelector(selector) {
                     }
                 }
             } while (s != selector);
-            if (selector.match(/,[mwd0](&[ol\d+])?,w|,[hfs1](&[ol\d]+)?,h/)) {  //同志关系去除
+            if (selector.match(/,[mwd0](&[ol\d]+)?,w|,[hfs1](&[ol\d]+)?,h/)) {  //同志关系去除
                 return false;
             }
             result.push(selector);

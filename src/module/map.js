@@ -94,7 +94,6 @@ $map.forEach(function(value, key){
                     const newName = prefix + name;
                     if (!nameSet.has(newName)) {
                         targetList.push(newName);
-                        $map.set(newKey,targetList);
                     }
                 });
             });
