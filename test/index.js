@@ -58,6 +58,10 @@ test('[type:pair]', function (t) {
 test('[age]', function (t) {
     t.deepEqual(relationship({text:'妈妈的二哥'}),['二舅']);
     t.deepEqual(relationship({text:'爸爸的二哥'}),['二伯']);
+    t.deepEqual(relationship({text:'老婆的大哥',sex:1}),['大舅子']);
+    t.deepEqual(relationship({text:'老公的二姐',sex:0}),['大姑子']);
+    t.deepEqual(relationship({text:'老公的妈妈的二哥',sex:0}),['舅公父']);
+    t.deepEqual(relationship({text:'高祖父的三哥'}),['伯高祖父']);
     t.deepEqual(relationship({text:'二舅妈',target:'三舅'}),['二嫂']);
     t.deepEqual(relationship({text:'爸爸的二爸'}),['二爷爷']);
     t.deepEqual(relationship({text:'姑姑',target:'叔叔',optimal:true}),['姐姐','妹妹']);

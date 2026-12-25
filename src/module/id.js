@@ -116,6 +116,7 @@ export function getItemsById(id) {
             if (list.length) {
                 const gen = getGenById(id);
                 let item = '';
+                // 姻亲和高辈分不加排行，留给下面直接匹配称呼
                 if (gen < 4 && !id.match(/[hw],/)) {
                     $mode.get(id).forEach(function (name) {
                         if (!item && name.includes('几')) {
@@ -126,8 +127,8 @@ export function getItemsById(id) {
                         item = $mode.get(id)[0];
                         item = item.match(/^[大小]/) ? item.replace(/^[大小]/, zh) : zh + item;
                     }
+                    items.push(item);
                 }
-                items.push(item);
             }
         } 
     }
