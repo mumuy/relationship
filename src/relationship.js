@@ -19,11 +19,9 @@ const relationship = function (parameter) {
     }, parameter);
     // 切换模式
     switchMode(options.mode);
-    let fromSelectors = getSelectors(options.text);
-    let toSelectors = getSelectors(options.target);
-    if (!toSelectors.length) {
-        toSelectors = [''];
-    }
+    const fromSelectors = getSelectors(options.text);
+    // 只有未指定相对对象时才以自己为参照，无法识别的称谓保留空结果。
+    const toSelectors = options.target ? getSelectors(options.target) : [''];
     const result = fromSelectors.flatMap(fromSelector => {
         return toSelectors.flatMap(toSelector => {
             return mergeSelector({
