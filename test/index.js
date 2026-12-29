@@ -30,6 +30,18 @@ test('[target]', function (t) {
     t.deepEqual(relationship({text:'爱人',target:'娘家侄子'}),['姑丈']);
     t.end();
 });
+test('[target] 未识别的称谓不能按自己计算', function (t) {
+    t.deepEqual(relationship({text:'爸爸',target:'未知称谓'}),[]);
+    t.deepEqual(relationship({text:'爸爸',target:'妈妈的未知称谓',type:'chain'}),[]);
+    t.deepEqual(relationship({text:'爸爸',target:'未知称谓',type:'pair',sex:1}),[]);
+    t.deepEqual(relationship({text:'爸爸',target:'未知称谓',reverse:true,sex:1}),[]);
+    t.deepEqual(relationship('未知称谓应该如何称呼爸爸'),[]);
+    t.deepEqual(relationship({text:'爸爸'}),['爸爸']);
+    t.deepEqual(relationship({text:'爸爸',target:''}),['爸爸']);
+    t.deepEqual(relationship({text:'爸爸',target:'我'}),['爸爸']);
+    t.deepEqual(relationship({text:'爸爸',target:'自己'}),['爸爸']);
+    t.end();
+});
 test('[reverse]', function (t) {
     t.deepEqual(relationship({text:'爸爸的舅舅',sex:0,reverse:true}),['甥孙女']);
     t.deepEqual(relationship({text:'岳母',target:'女儿',reverse:true}),['外孙女']);
