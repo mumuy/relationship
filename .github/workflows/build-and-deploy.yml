@@ -1,8 +1,8 @@
-name: Build and Deploy
+name: build-and-deploy
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -12,38 +12,42 @@ permissions:
 
 concurrency:
   group: pages
+  # 不取消正在进行的部署，避免线上站点停在半完成状态
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-
-    - uses: pnpm/action-setup@v4
-      with:
-        version: 10
-
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 22.x
-        cache: pnpm
-
-    - name: Build
-      run: |
-        pnpm install --frozen-lockfile
-        pnpm run build
-
-    - name: Assemble site
-      run: |
-        mkdir _site
-        cp -r dist static vue favicon.ico index.html zh-HK.html _site/
-
-    - uses: actions/configure-pages@v5
-
-    - uses: actions/upload-pages-artifact@v3
-      with:
-        path: _site
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          # Babel 8 要求 Node ^22.18 || >=24.11
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test
+        run: pnpm test
+      - name: Build dist
+        # build 脚本内含 gulp，生成繁体页面
+        run: pnpm run build
+      - name: Upload dist
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - name: Assemble site
+        # dist 不提交到仓库，站点根目录在这里组装后交给 Pages
+        run: |
+          mkdir -p _site
+          cp -r dist static vue favicon.ico index.html zh-HK.html _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
 
   deploy:
     needs: build
@@ -52,5 +56,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-    - id: deployment
-      uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
