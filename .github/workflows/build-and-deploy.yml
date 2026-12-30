@@ -30,11 +30,12 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Test
-        run: pnpm test
       - name: Build dist
         # build 脚本内含 gulp，生成繁体页面
         run: pnpm run build
+      - name: Test
+        # 测试通过 require('..') 加载 dist 产物，必须在构建之后运行
+        run: pnpm test
       - name: Upload dist
         uses: actions/upload-artifact@v7
         with:
